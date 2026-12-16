@@ -1,0 +1,30 @@
+{
+ "big": [
+  "/Game/Hollowmere/Town/SM_Sicka_00",
+  "/Game/Hollowmere/Town/SM_Sicka_03",
+  "/Game/Hollowmere/Town/SM_Sicka_04",
+  "/Game/Hollowmere/Town/SM_Sicka_08"
+ ],
+ "shrine": [
+  "/Game/Hollowmere/Town/SM_Sicka_01",
+  "/Game/Hollowmere/Town/SM_Sicka_06",
+  "/Game/Hollowmere/Town/SM_Sicka_13",
+  "/Game/Hollowmere/Town/SM_Sicka_14",
+  "/Game/Hollowmere/Town/SM_Sicka_15",
+  "/Game/Hollowmere/Town/SM_Sicka_16",
+  "/Game/Hollowmere/Town/SM_Sicka_17"
+ ],
+ "house": [
+  "/Game/Hollowmere/Town/SM_Sicka_02",
+  "/Game/Hollowmere/Town/SM_Sicka_05",
+  "/Game/Hollowmere/Town/SM_Sicka_07",
+  "/Game/Hollowmere/Town/SM_Sicka_09",
+  "/Game/Hollowmere/Town/SM_Sicka_10",
+  "/Game/Hollowmere/Town/SM_Sicka_11",
+  "/Game/Hollowmere/Town/SM_Sicka_12"
+ ],
+ "lantern": [
+  "/Game/SICKA_DYNASTY/StaticMeshes/SM_LightSet_StandWoodBamboo"
+ ],
+ "_front_yaw": 0
+}

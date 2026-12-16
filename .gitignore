@@ -1,0 +1,34 @@
+# The Sleeping Isle: only the project's own code, config, tools, story data and docs are published.
+# Content from Fab / Quixel Megascans / MetaHuman / Starter Content is licensed for use in games,
+# not for redistribution, so the Content folder is left out apart from the story script.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/PCGCabin.uproject
+!/Source/
+!/Config/
+!/Tools/
+!/Docs/
+!/Content/
+
+/Content/*
+!/Content/Story/
+
+# Unreal build output, caches and local files (in case they appear inside the folders above)
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+.vs/
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+Tools/Installer/Output/

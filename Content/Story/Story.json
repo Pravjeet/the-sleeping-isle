@@ -1,0 +1,287 @@
+{
+  "title": "The Sleeping Isle",
+  "subtitle": "A Tale of Hollowmere",
+  "seaLevel": -500,
+  "worldRadius": 150000,
+  "initiallyUnlocked": [ "DriftwoodCove", "CastawayBeach" ],
+  "credits": [
+    "THE SLEEPING ISLE", "", "",
+    "Story, Design & Direction", "Your Name Here", "",
+    "Island built with", "Unreal Engine 5 Procedural Content Generation", "",
+    "Characters", "Elias Vane - the Traveller", "Princess Aurelia of Valdmere", "Maren, daughter of Silas", "Silas Crane, Royal Cartographer", "",
+    "Special Thanks", "Everyone who ever got lost on an island", "", "",
+    "The curse is broken.", "Hollowmere is yours to explore.", "", "Press E to continue"
+  ],
+
+  "regions": {
+    "DriftwoodCove":   { "name": "Driftwood Cove",       "locked": "" },
+    "CastawayBeach":   { "name": "Castaway Beach",       "locked": "" },
+    "LighthousePoint": { "name": "Lighthouse Point",     "locked": "Loose rocks and a collapsed path. You have no reason to climb up there... yet." },
+    "WhisperingWoods": { "name": "The Whispering Woods", "locked": "The trees lean together like a closed door. Something tells you to turn back." },
+    "Highlands":       { "name": "Hollowmere Highlands", "locked": "A cold wind howls down from the ridge. Without a map you'd be lost in minutes." },
+    "SmugglersGrotto": { "name": "Smuggler's Grotto",    "locked": "The cliffs here are sheer. Whatever lies beyond can only be reached by sea, and only with the tide." },
+    "HollowGlade":     { "name": "The Hollow Glade",     "locked": "A wall of black thorns, thick as a man's arm, coils around the heart of the island." }
+  },
+
+  "missions": [
+    {
+      "title": "Prologue - Adrift",
+      "intro": "Three days lost at sea. Land, at last.",
+      "steps": [
+        { "id": "P1", "type": "Dock", "target": "DriftwoodPier",
+          "objective": "Row to the old pier on the island",
+          "hint": "Use W/S to row and A/D to steer. The pier is straight ahead, past the rocks.",
+          "marker": true, "hintDelay": 20, "startDialogue": "intro" },
+        { "id": "P2", "type": "Interact", "target": "Wreck",
+          "objective": "Search the shipwreck on the beach",
+          "hint": "The broken hull lies further along the sand, to the west of the pier.",
+          "marker": true, "completeDialogue": "wreck_found", "checkpoint": true }
+      ]
+    },
+    {
+      "title": "Footprints in the Sand",
+      "intro": "Someone else washed up here once. Find out who.",
+      "steps": [
+        { "id": "M1a", "type": "Reach", "target": "CastawayCamp",
+          "objective": "Follow the old footprints along the beach",
+          "hint": "The footprints lead west, around the curve of the bay. Keep the sea on your left.",
+          "marker": false, "hintDelay": 60 },
+        { "id": "M1b", "type": "Interact", "target": "SilasJournal",
+          "objective": "Search the castaway's camp",
+          "hint": "Look inside the ruined tent.", "marker": true,
+          "completeDialogue": "journal_read", "unlock": [ "LighthousePoint" ], "checkpoint": true }
+      ]
+    },
+    {
+      "title": "Light in the Dark",
+      "intro": "'Where the lighthouse fails to shine, the first sign waits.'",
+      "steps": [
+        { "id": "M2a", "type": "Reach", "target": "Lighthouse",
+          "objective": "Climb to the old lighthouse on the eastern headland",
+          "hint": "Follow the coast east from the pier. You can't miss the tower.",
+          "marker": true, "startDialogue": "m2_start" },
+        { "id": "M2b", "type": "Collect", "target": "OilCan", "count": 3,
+          "objective": "Find whale-oil for the lamp",
+          "hint": "Keepers stored oil by the water and by the fire: try the jetty, the keeper's shed and the cliff edge facing the sea.",
+          "marker": false, "hintDelay": 90 },
+        { "id": "M2c", "type": "Interact", "target": "LighthouseLamp",
+          "objective": "Refill and light the lighthouse lamp", "marker": true,
+          "actions": [ "ActivateTarget:LighthouseLamp" ],
+          "completeDialogue": "lamp_lit", "unlock": [ "WhisperingWoods" ], "checkpoint": true }
+      ]
+    },
+    {
+      "title": "The Whispering Woods",
+      "intro": "The beam swept north, over the trees, and lit an eye carved in stone.",
+      "steps": [
+        { "id": "M3a", "type": "Reach", "target": "WoodsEntrance",
+          "objective": "Find the carved eye at the edge of the Whispering Woods",
+          "hint": "The beam crossed the treeline north of the lighthouse. Look for a standing stone where the forest begins.",
+          "marker": false, "hintDelay": 75, "actions": [ "ShowNote:WoodsEntrance" ] },
+        { "id": "M3b", "type": "Sequence", "target": "BlueLantern", "count": 5, "resetOnMistake": false,
+          "objective": "Light the trail of blue lanterns through the woods",
+          "hint": "Only the next lantern on the true path glows faintly. Turn slowly and look for its light between the trunks.",
+          "mistake": "The wick won't catch. This isn't the next lantern on the path.",
+          "marker": false, "hintDelay": 60 },
+        { "id": "M3c", "type": "Reach", "target": "HermitHut",
+          "objective": "Reach the hut in the hollow", "marker": true },
+        { "id": "M3d", "type": "Interact", "target": "Maren",
+          "objective": "Speak to the woman in the hut", "marker": true,
+          "completeDialogue": "maren_meet", "checkpoint": true }
+      ]
+    },
+    {
+      "title": "Moonpetals",
+      "intro": "An old woman, a strange request.",
+      "steps": [
+        { "id": "M4a", "type": "Collect", "target": "Moonpetal", "count": 3,
+          "objective": "Gather three moonpetal flowers for Maren",
+          "hint": "Moonpetals grow where moonlight touches water: deep in the Whispering Woods, beneath the lighthouse cliffs, and at the edge of the northern cliffs east of the grotto.",
+          "marker": false, "hintDelay": 90 },
+        { "id": "M4b", "type": "Interact", "target": "Maren",
+          "objective": "Bring the moonpetals back to Maren", "marker": true,
+          "completeDialogue": "maren_key", "actions": [ "GiveItem:TideKey" ],
+          "unlock": [ "SmugglersGrotto" ], "checkpoint": true }
+      ]
+    },
+    {
+      "title": "Against the Tide",
+      "intro": "The grotto opens only while the tide is low. Don't be late.",
+      "steps": [
+        { "id": "M5a", "type": "Board", "target": "Boat",
+          "objective": "Return to your boat at Driftwood Cove", "marker": true, "startDialogue": "m5_start" },
+        { "id": "M5b", "type": "Dock", "target": "GrottoDock", "timeLimit": 300,
+          "objective": "Sail around the northern cliffs to Smuggler's Grotto before the tide turns",
+          "hint": "Keep the island on your left and follow the coast north. Watch for rocks.",
+          "fail": "The tide rolled in and sealed the grotto.",
+          "marker": true, "startDialogue": "m5_sail", "checkpoint": true },
+        { "id": "M5c", "type": "Sequence", "target": "GrottoTablet", "count": 3, "resetOnMistake": true,
+          "objective": "Press the carved tablets in the order of Silas's riddle",
+          "hint": "From the journal: 'First what rises, then what follows it, then what both command.' Sun, Moon, Tide.",
+          "mistake": "The tablets grind back into place. Wrong order.",
+          "marker": false, "hintDelay": 45 },
+        { "id": "M5d", "type": "Interact", "target": "SilverCasket",
+          "objective": "Open the silver casket", "marker": true,
+          "actions": [ "ActivateTarget:SilverCasket", "GiveItem:RoyalMap", "ShowNote:CasketLetter" ],
+          "completeDialogue": "casket_open", "unlock": [ "Highlands" ], "checkpoint": true }
+      ]
+    },
+    {
+      "title": "The Cartographer's Map",
+      "intro": "No gold could buy what this map leads to.",
+      "steps": [
+        { "id": "M6a", "type": "Collect", "target": "Landmark", "count": 3,
+          "objective": "Find the three landmarks sketched on the Royal Map  [M]",
+          "hint": "The sketches show twin standing stones on the western ridge, a lightning-split oak in the highland meadow and an old stone well near the woods.",
+          "marker": false, "hintDelay": 120, "startDialogue": "m6_start" },
+        { "id": "M6b", "type": "Reach", "target": "ThornWall",
+          "objective": "Go to the heart of the island", "marker": true,
+          "completeDialogue": "thorns_seen", "checkpoint": true }
+      ]
+    },
+    {
+      "title": "The Thorned Ward",
+      "intro": "Four fires to unbind the thorns.",
+      "steps": [
+        { "id": "M7a", "type": "Sequence", "target": "WardBrazier", "count": 4, "resetOnMistake": true,
+          "objective": "Light the four ward-braziers in the order of the verse",
+          "hint": "The verse: 'Where the sun is born, where the sun lies down, where the cold wind sleeps, and last, where the stranger came ashore.' East, West, North, South.",
+          "mistake": "Every flame gutters out at once. The thorns tighten.",
+          "marker": false, "hintDelay": 60,
+          "completeDialogue": "thorns_open", "unlock": [ "HollowGlade" ], "checkpoint": true }
+      ]
+    },
+    {
+      "title": "True Love's Kiss",
+      "intro": "A hundred years of sleep. One stranger.",
+      "steps": [
+        { "id": "M8a", "type": "Reach", "target": "CabinDoor",
+          "objective": "Enter the cabin", "marker": true, "startDialogue": "cabin_approach" },
+        { "id": "M8b", "type": "Interact", "target": "Princess",
+          "objective": "Wake the sleeping princess", "marker": true,
+          "actions": [ "WakePrincess" ], "completeDialogue": "awakening" },
+        { "id": "M8c", "type": "Dialogue", "target": "None",
+          "objective": "Listen to Aurelia", "marker": false,
+          "startActions": [ "LiftCurse" ], "startDialogue": "curse_tale",
+          "actions": [ "PrincessFollow", "Credits" ], "checkpoint": true }
+      ]
+    },
+    {
+      "title": "Epilogue - A New Dawn",
+      "intro": "The curse is broken. Hollowmere is yours to explore.",
+      "steps": [
+        { "id": "E1", "type": "FreeRoam", "target": "None",
+          "objective": "Explore Hollowmere with Aurelia. Find Silas's lost pages", "marker": false,
+          "unlockAll": true }
+      ]
+    }
+  ],
+
+  "dialogues": {
+    "intro": [
+      { "speaker": "Elias", "text": "Three days adrift... Saltmarsh is long behind me. So are the Corrigan brothers, God willing." },
+      { "speaker": "Elias", "text": "The old drunks at the Anchor swore it was real. Hollowmere. An island no ship comes back from, and a royal treasure buried somewhere on it." },
+      { "speaker": "Elias", "text": "Curse or no curse, gold is gold. And I'm out of places to run." }
+    ],
+    "wreck_found": [
+      { "speaker": "Elias", "text": "The 'Gull's Mercy'... Royal Navy colours. This wreck is older than my grandfather." },
+      { "speaker": "Elias", "text": "Footprints in the sand, dry and deep, leading away from it. Someone survived. Or something walked off this ship." }
+    ],
+    "journal_read": [
+      { "speaker": "Elias", "text": "Silas Crane, Royal Cartographer. He hid her somewhere on this island. 'Her' who?" },
+      { "speaker": "Elias", "text": "'Where the lighthouse fails to shine, the first sign waits.' Fine, old man. I'll play your game." }
+    ],
+    "m2_start": [
+      { "speaker": "Elias", "text": "A lighthouse on an island no ships visit. Whoever built it wanted to be found... or wanted someone else to find something." }
+    ],
+    "lamp_lit": [
+      { "speaker": "Elias", "text": "Look at that beam... It's sweeping over the forest to the north. There! Something on the stone glinted, like an eye." },
+      { "speaker": "Elias", "text": "The trees down there. They weren't letting anyone in before. Now they're... parting." }
+    ],
+    "maren_meet": [
+      { "speaker": "Maren", "text": "A living man. On Hollowmere. It has been a very long time since the sea gave anything back." },
+      { "speaker": "Elias", "text": "I'm looking for Silas Crane's treasure. You know this island?" },
+      { "speaker": "Maren", "text": "Silas was my father. And his 'treasure' is not gold, stranger. It's a girl. The princess Aurelia of Valdmere, asleep for a hundred years." },
+      { "speaker": "Maren", "text": "The enchantress Morwen cursed her: to sleep until one who comes by his own will, not for crown or coin, crosses the cursed sea and wakes her." },
+      { "speaker": "Maren", "text": "My father hid the way to her so Morwen's hunters never could. I'm old, and my eyes are dim. Bring me three moonpetals and I'll show you where his path begins." }
+    ],
+    "maren_key": [
+      { "speaker": "Maren", "text": "Moonpetals... you found them all. Perhaps the island likes you." },
+      { "speaker": "Maren", "text": "Take this. My father's Tide Key. It opens the grotto on the northern shore, but the cave only breathes at low tide." },
+      { "speaker": "Maren", "text": "Take your boat around the cliffs. And hurry: when the tide turns, the grotto drowns." }
+    ],
+    "m5_start": [
+      { "speaker": "Elias", "text": "Back to the boat, then. Let's see how fast these old arms can row." }
+    ],
+    "m5_sail": [
+      { "speaker": "Elias", "text": "North, around the cliffs. Come on, come on..." }
+    ],
+    "casket_open": [
+      { "speaker": "Elias", "text": "Gold. Real gold... and a map. And a letter." },
+      { "speaker": "Elias", "text": "'If you came for gold, take it and go. But if there is anything left in you worth saving, follow the map.'" },
+      { "speaker": "Elias", "text": "...Damn you, Silas Crane." }
+    ],
+    "m6_start": [
+      { "speaker": "Elias", "text": "Three sketches on the margin: twin stones, a split oak, an old well. Landmarks. The real way in is drawn in the gaps between them." }
+    ],
+    "thorns_seen": [
+      { "speaker": "Elias", "text": "Thorns. A whole wall of them, around the very centre of the island." },
+      { "speaker": "Elias", "text": "The verse from the landmarks: four fires... four braziers, one at each side of this glade." }
+    ],
+    "thorns_open": [
+      { "speaker": "Elias", "text": "They're... pulling back. Like they've been waiting for someone to ask nicely." }
+    ],
+    "cabin_approach": [
+      { "speaker": "Elias", "text": "A cabin. Untouched by a hundred years. And upstairs, something is glowing." }
+    ],
+    "awakening": [
+      { "speaker": "Aurelia", "text": "...The sea. I can hear the sea again." },
+      { "speaker": "Aurelia", "text": "Who... who are you? You are not of Valdmere. No crest, no sword. Just salt and sunburn." },
+      { "speaker": "Elias", "text": "Elias Vane. Nobody, really. I came looking for treasure." },
+      { "speaker": "Aurelia", "text": "And you found a sleeping girl instead. Poor man. You must be terribly disappointed." },
+      { "speaker": "Elias", "text": "...No. Not in the slightest." }
+    ],
+    "curse_tale": [
+      { "speaker": "Aurelia", "text": "Morwen was my mother's enchantress. When I refused the marriage she arranged for me, she swore I would never choose anyone at all." },
+      { "speaker": "Aurelia", "text": "She sealed me here in sleep and wrapped the island in storms, so no man sent by a king could ever reach me." },
+      { "speaker": "Aurelia", "text": "But she never imagined someone would come for nothing but himself... and stay for someone else." },
+      { "speaker": "Aurelia", "text": "Look, Elias. The mist is lifting. The curse is broken." },
+      { "speaker": "Aurelia", "text": "Valdmere is a hundred years gone. I have no kingdom left to return to. Would you show me this island? Our island." },
+      { "speaker": "Elias", "text": "I think I'd like that very much, Your Highness." },
+      { "speaker": "Aurelia", "text": "Aurelia. Just Aurelia. Come, before the sun goes down." }
+    ],
+    "maren_idle": [
+      { "speaker": "Maren", "text": "The woods remember every footstep, stranger. Mind yours." }
+    ],
+    "aurelia_idle": [
+      { "speaker": "Aurelia", "text": "Everything smells of pine and salt. I'd forgotten what being awake felt like." }
+    ]
+  },
+
+  "notes": {
+    "Wreck": { "title": "Captain's Log - The Gull's Mercy",
+      "text": "Day 41. The storm will not break. The cartographer, Crane, insists we hold course for the isle. He carries a sealed casket and will not let it out of his sight. The men say the princess is aboard in spirit. I say we are all going to drown for a fairy tale." },
+    "SilasJournal": { "title": "Journal of Silas Crane",
+      "text": "I alone know where she sleeps. Morwen's hunters will tear this island apart, so I have scattered the way like breadcrumbs only an honest seeker will follow.\n\nWhere the lighthouse fails to shine, the first sign waits.\n\nIn the grotto, the stones answer to the order of the sky: first what rises, then what follows it, then what both command." },
+    "WoodsEntrance": { "title": "The Carved Eye",
+      "text": "An eye is cut deep into the standing stone, its pupil filled with old blue glass. Beneath it someone has scratched: 'Follow the blue flame. The woods lie to everyone else.'" },
+    "CasketLetter": { "title": "A Letter in the Casket",
+      "text": "To whoever opens this,\n\nIf you came for gold, there it is. Take it and go, and may the sea be kind to you.\n\nBut if there is anything left in you worth saving, follow this map. At its end lies the bravest girl I ever knew, waiting for someone who wants nothing from her.\n\n- Silas Crane, last servant of Valdmere" },
+    "Landmark_TwinStones": { "title": "The Twin Stones",
+      "text": "A fragment of verse is carved between the stones:\n'First, where the sun is born...'" },
+    "Landmark_FallenOak": { "title": "The Fallen Oak",
+      "text": "Burned into the split trunk:\n'...then where the sun lies down, then where the cold wind sleeps...'" },
+    "Landmark_OldWell": { "title": "The Old Well",
+      "text": "Scratched on the well's rim:\n'...and last, where the stranger came ashore. Four fires, and the thorns will bow.'" },
+    "LostPage_1": { "title": "Lost Page I", "text": "Valdmere was a small kingdom of fishermen and vineyards. Its royal family summered on Hollowmere, which they called 'the quiet isle'." },
+    "LostPage_2": { "title": "Lost Page II", "text": "Princess Aurelia learned to sail before she learned to dance. The court despaired. I taught her to read the stars instead of the etiquette books." },
+    "LostPage_3": { "title": "Lost Page III", "text": "Morwen came to court as a healer. By the time anyone saw what she truly was, the queen would hear no word against her." },
+    "LostPage_4": { "title": "Lost Page IV", "text": "Aurelia refused Duke Harrowgate before the whole court. 'I will marry someone who asks me, not my father,' she said. Morwen smiled. I should have been afraid of that smile." },
+    "LostPage_5": { "title": "Lost Page V", "text": "The curse came on the night of the summer festival. Aurelia fell asleep mid-sentence, a cup of plum wine still in her hand." },
+    "LostPage_6": { "title": "Lost Page VI", "text": "The storms rose the next morning and never truly stopped. Ships that tried to reach the isle were thrown back, or never seen again." },
+    "LostPage_7": { "title": "Lost Page VII", "text": "My daughter Maren insists on staying with me. The island's enchantment slows age here, she says, so she will have time to grow old with me. Stubborn girl." },
+    "LostPage_8": { "title": "Lost Page VIII", "text": "I built the lighthouse lamp myself. Its beam will show the way only to whoever cares enough to light it." },
+    "LostPage_9": { "title": "Lost Page IX", "text": "The thorns answer to fire and to patience. Morwen's magic was never subtle, but it was always proud." },
+    "LostPage_10": { "title": "Lost Page X", "text": "I am too old to wait any longer. To whoever finds this: be kind to her. She has been alone for a very long time." }
+  }
+}
