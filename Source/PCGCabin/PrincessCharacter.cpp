@@ -211,9 +211,9 @@ void APrincessCharacter::StageKiss()
 	{
 		return;
 	}
-	USkeletalMeshComponent* Body = GetMesh();
-	const FVector Head = Body->DoesSocketExist(TEXT("head")) ? Body->GetSocketLocation(TEXT("head")) : GetActorLocation();
-	const FVector Pelvis = Body->DoesSocketExist(TEXT("pelvis")) ? Body->GetSocketLocation(TEXT("pelvis")) : GetActorLocation();
+	USkeletalMeshComponent* BodyMesh = GetMesh();
+	const FVector Head = BodyMesh->DoesSocketExist(TEXT("head")) ? BodyMesh->GetSocketLocation(TEXT("head")) : GetActorLocation();
+	const FVector Pelvis = BodyMesh->DoesSocketExist(TEXT("pelvis")) ? BodyMesh->GetSocketLocation(TEXT("pelvis")) : GetActorLocation();
 	FVector Along = (Pelvis - Head).GetSafeNormal2D();   // head -> feet
 	if (Along.IsNearlyZero())
 	{
@@ -572,19 +572,19 @@ void APrincessCharacter::FitToBed()
 {
 	// Lays her onto whatever is under her (mattress, pillow): pelvis and back of the head on the surface,
 	// with at most a few degrees of tilt so her heels don't sink in.
-	USkeletalMeshComponent* Body = GetMesh();
-	if (bAwake || !Body || !Body->DoesSocketExist(TEXT("head")) || !Body->DoesSocketExist(TEXT("pelvis")))
+	USkeletalMeshComponent* BodyMesh = GetMesh();
+	if (bAwake || !BodyMesh || !BodyMesh->DoesSocketExist(TEXT("head")) || !BodyMesh->DoesSocketExist(TEXT("pelvis")))
 	{
 		return;
 	}
-	const FVector Head = Body->GetSocketLocation(TEXT("head"));
-	const FVector Pelvis = Body->GetSocketLocation(TEXT("pelvis"));
+	const FVector Head = BodyMesh->GetSocketLocation(TEXT("head"));
+	const FVector Pelvis = BodyMesh->GetSocketLocation(TEXT("pelvis"));
 	const FVector Flat = Head - Pelvis;
 	UE_LOG(LogTemp, Display, TEXT("Sleep fit diag: actor %s rot %s | mesh rel %s rot %s scale %s | mesh world %s rot %s | head cs %s pelvis cs %s | asset %s"),
-		*GetActorLocation().ToString(), *GetActorRotation().ToString(), *Body->GetRelativeLocation().ToString(), *Body->GetRelativeRotation().ToString(),
-		*Body->GetRelativeScale3D().ToString(), *Body->GetComponentLocation().ToString(), *Body->GetComponentRotation().ToString(),
-		*Body->GetBoneLocation(TEXT("head"), EBoneSpaces::ComponentSpace).ToString(), *Body->GetBoneLocation(TEXT("pelvis"), EBoneSpaces::ComponentSpace).ToString(),
-		Body->GetSkeletalMeshAsset() ? *Body->GetSkeletalMeshAsset()->GetName() : TEXT("none"));
+		*GetActorLocation().ToString(), *GetActorRotation().ToString(), *BodyMesh->GetRelativeLocation().ToString(), *BodyMesh->GetRelativeRotation().ToString(),
+		*BodyMesh->GetRelativeScale3D().ToString(), *BodyMesh->GetComponentLocation().ToString(), *BodyMesh->GetComponentRotation().ToString(),
+		*BodyMesh->GetBoneLocation(TEXT("head"), EBoneSpaces::ComponentSpace).ToString(), *BodyMesh->GetBoneLocation(TEXT("pelvis"), EBoneSpaces::ComponentSpace).ToString(),
+		BodyMesh->GetSkeletalMeshAsset() ? *BodyMesh->GetSkeletalMeshAsset()->GetName() : TEXT("none"));
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(SleepFit), true, this);
 	TArray<AActor*> Attached;
 	GetAttachedActors(Attached, true, true);
@@ -611,10 +611,10 @@ void APrincessCharacter::FitToBed()
 	const float Tilt = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Rise, FMath::Max(Flat.Size2D(), 1.f))), -4.f, 4.f);
 	const FVector Axis = FVector::CrossProduct(Flat.GetSafeNormal2D(), FVector::UpVector).GetSafeNormal();
 	const FQuat R(Axis, FMath::DegreesToRadians(Tilt));
-	const FTransform W = Body->GetComponentTransform();
-	Body->SetWorldLocationAndRotation(Pelvis + R.RotateVector(W.GetLocation() - Pelvis) + FVector(0.f, 0.f, Dz), R * W.GetRotation());
+	const FTransform W = BodyMesh->GetComponentTransform();
+	BodyMesh->SetWorldLocationAndRotation(Pelvis + R.RotateVector(W.GetLocation() - Pelvis) + FVector(0.f, 0.f, Dz), R * W.GetRotation());
 	UE_LOG(LogTemp, Display, TEXT("Sleep fit: surface head %.1f pelvis %.1f -> lift %.1f tilt %.1f; head now %s pelvis now %s"), HeadZ, PelvisZ, Dz, Tilt,
-		*Body->GetSocketLocation(TEXT("head")).ToString(), *Body->GetSocketLocation(TEXT("pelvis")).ToString());
+		*BodyMesh->GetSocketLocation(TEXT("head")).ToString(), *BodyMesh->GetSocketLocation(TEXT("pelvis")).ToString());
 }
 
 void APrincessCharacter::SitOnBike(ATravellerBike* Bike)

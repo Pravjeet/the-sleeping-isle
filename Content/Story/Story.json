@@ -2,8 +2,8 @@
   "title": "The Sleeping Isle",
   "subtitle": "A Tale of Hollowmere",
   "seaLevel": -500,
-  "worldRadius": 150000,
-  "initiallyUnlocked": [ "DriftwoodCove", "CastawayBeach" ],
+  "worldRadius": 100000,
+  "initiallyUnlocked": [ "DriftwoodCove", "CastawayBeach", "SickaDynasty" ],
   "credits": [
     "THE SLEEPING ISLE", "", "",
     "Story, Design & Direction", "Your Name Here", "",
@@ -20,7 +20,8 @@
     "WhisperingWoods": { "name": "The Whispering Woods", "locked": "The trees lean together like a closed door. Something tells you to turn back." },
     "Highlands":       { "name": "Hollowmere Highlands", "locked": "A cold wind howls down from the ridge. Without a map you'd be lost in minutes." },
     "SmugglersGrotto": { "name": "Smuggler's Grotto",    "locked": "The cliffs here are sheer. Whatever lies beyond can only be reached by sea, and only with the tide." },
-    "HollowGlade":     { "name": "The Hollow Glade",     "locked": "A wall of black thorns, thick as a man's arm, coils around the heart of the island." }
+    "HollowGlade":     { "name": "The Hollow Glade",     "locked": "A wall of black thorns, thick as a man's arm, coils around the heart of the island." },
+    "SickaDynasty":    { "name": "The Sicka Dynasty",    "locked": "" }
   },
 
   "missions": [
@@ -132,7 +133,7 @@
       "steps": [
         { "id": "M6a", "type": "Collect", "target": "Landmark", "count": 3,
           "objective": "Find the three landmarks sketched on the Royal Map  [M]",
-          "hint": "The sketches show twin standing stones on the western ridge, a lightning-split oak in the highland meadow and an old stone well near the woods.",
+          "hint": "The sketches show twin standing stones on the western ridge, a lightning-split oak in the highland meadow and an old stone well among the temples of the Sicka Dynasty.",
           "marker": false, "hintDelay": 120, "startDialogue": "m6_start" },
         { "id": "M6b", "type": "Reach", "target": "ThornWall",
           "objective": "Go to the heart of the island", "marker": true,

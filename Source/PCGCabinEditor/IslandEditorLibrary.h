@@ -46,4 +46,27 @@ public:
 	/** Merges the actors' static mesh components into one new static mesh asset (pivot at the world origin, collision kept, Nanite on). Returns the mesh or null. */
 	UFUNCTION(BlueprintCallable, Category = "Island")
 	static UStaticMesh* MergeActorsToMesh(const TArray<AActor*>& Actors, const FString& PackageName, bool bNanite = true);
+
+	/**
+	 * Copies the actors (and foliage) of another map into the open level, moved by Xform. Classes named in SkipClasses
+	 * (sky, fog, lights that would fight the island lighting...) are left out. Lights keep their look but lose shadows.
+	 * Returns the number of actors created; their labels get LabelPrefix and they go into Folder.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Island")
+	static int32 ImportLevelActors(const FString& SourceMap, const FTransform& Xform, const TArray<FString>& SkipClasses, const FString& LabelPrefix, const FString& Folder);
+
+	/**
+	 * Blends the landscape toward target heights given on a regular grid (row-major, NX columns along world Y, NY rows along world X):
+	 * new = lerp(old, TargetZ, Alpha). Cells with Alpha <= 0 are left alone. Returns the number of vertices changed.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Island")
+	static int32 ApplyHeightGrid(ALandscapeProxy* Landscape, float OriginX, float OriginY, float Cell, int32 NX, int32 NY, const TArray<float>& TargetZ, const TArray<float>& Alpha);
+
+	/** Adds foliage instances of Mesh to the open level (one foliage type per mesh, culled between CullStart and CullEnd cm). */
+	UFUNCTION(BlueprintCallable, Category = "Island")
+	static int32 AddFoliage(UStaticMesh* Mesh, const TArray<FTransform>& Instances, float CullStart, float CullEnd, bool bCollision);
+
+	/** Removes every foliage instance in the open level whose mesh is in Meshes (all of them when Meshes is empty) and that lies inside the XY box. */
+	UFUNCTION(BlueprintCallable, Category = "Island")
+	static int32 RemoveFoliage(const TArray<UStaticMesh*>& Meshes, FVector2D BoxMin, FVector2D BoxMax);
 };

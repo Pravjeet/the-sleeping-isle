@@ -12,6 +12,19 @@
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
 #include "Modules/ModuleManager.h"
+#include "InstancedFoliageActor.h"
+#include "InstancedFoliage.h"
+#include "FoliageType.h"
+#include "FoliageType_InstancedStaticMesh.h"
+#include "LandscapeEdit.h"
+#include "LandscapeDataAccess.h"
+#include "LandscapeInfo.h"
+#include "LandscapeProxy.h"
+#include "Components/LightComponent.h"
+#include "GameFramework/WorldSettings.h"
+#include "Engine/Brush.h"
+#include "Engine/LevelScriptActor.h"
+#include "Misc/PackageName.h"
 
 namespace IslandGen
 {
@@ -298,4 +311,273 @@ UStaticMesh* UIslandEditorLibrary::MergeActorsToMesh(const TArray<AActor*>& Acto
 	Mesh->MarkPackageDirty();
 	UE_LOG(LogTemp, Display, TEXT("MergeActorsToMesh: %s from %d components"), *Mesh->GetPathName(), Components.Num());
 	return Mesh;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+int32 UIslandEditorLibrary::ImportLevelActors(const FString& SourceMap, const FTransform& Xform, const TArray<FString>& SkipClasses, const FString& LabelPrefix, const FString& Folder)
+{
+	UWorld* Dest = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr;
+	FString Path = SourceMap;
+	if (!Path.Contains(TEXT(".")))
+	{
+		Path += TEXT(".") + FPackageName::GetShortName(SourceMap);
+	}
+	UWorld* Src = LoadObject<UWorld>(nullptr, *Path);
+	if (!Dest || !Src || !Src->PersistentLevel)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ImportLevelActors: cannot load %s"), *Path);
+		return 0;
+	}
+	int32 Count = 0;
+	for (AActor* A : Src->PersistentLevel->Actors)
+	{
+		if (!A || A->IsA<AWorldSettings>() || A->IsA<ABrush>() || A->IsA<AInstancedFoliageActor>() || A->IsA<ALevelScriptActor>()
+			|| A->GetClass()->GetOutermost() == Src->GetOutermost())
+		{
+			continue;
+		}
+		const FString ClassName = A->GetClass()->GetName();
+		if (SkipClasses.Contains(ClassName))
+		{
+			continue;
+		}
+		USceneComponent* Root = A->GetRootComponent();
+		if (!Root)
+		{
+			continue;
+		}
+		// the source world is not initialised, so read the stored (relative) transform of the root
+		const FTransform T = Root->GetRelativeTransform() * Xform;
+		FActorSpawnParameters P;
+		P.Template = A;
+		P.OverrideLevel = Dest->PersistentLevel;
+		P.bNoFail = true;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AActor* N = Dest->SpawnActor(A->GetClass(), &T, P);
+		if (!N)
+		{
+			continue;
+		}
+		N->SetActorTransform(T);
+		N->SetActorLabel(LabelPrefix + A->GetActorLabel());
+		N->SetFolderPath(FName(*Folder));
+		TArray<ULightComponent*> Lights;
+		N->GetComponents(Lights);
+		for (ULightComponent* L : Lights)
+		{
+			L->SetMobility(EComponentMobility::Movable);
+			L->SetCastShadows(false);
+		}
+		++Count;
+	}
+
+	// Foliage: same types, instances moved by Xform.
+	for (AActor* A : Src->PersistentLevel->Actors)
+	{
+		AInstancedFoliageActor* SrcIFA = Cast<AInstancedFoliageActor>(A);
+		if (!SrcIFA)
+		{
+			continue;
+		}
+		AInstancedFoliageActor* DstIFA = AInstancedFoliageActor::GetInstancedFoliageActorForLevel(Dest->PersistentLevel, true);
+		int32 NumFoliage = 0;
+		SrcIFA->ForEachFoliageInfo([&](UFoliageType* Type, FFoliageInfo& Info)
+		{
+			FFoliageInfo* DstInfo = nullptr;
+			const UFoliageType* DstType = DstIFA->AddFoliageType(Type, &DstInfo);
+			if (!DstInfo || !DstType)
+			{
+				return true;
+			}
+			TArray<FFoliageInstance> Moved;
+			Moved.Reserve(Info.Instances.Num());
+			for (const FFoliageInstance& I : Info.Instances)
+			{
+				FFoliageInstance M = I;
+				const FTransform IT(I.Rotation, I.Location, FVector(I.DrawScale3D));
+				const FTransform W = IT * Xform;
+				M.Location = W.GetLocation();
+				M.Rotation = W.Rotator();
+				M.BaseId = FFoliageInstanceBaseCache::InvalidBaseId;
+				M.BaseComponent = nullptr;
+				Moved.Add(M);
+			}
+			TArray<const FFoliageInstance*> Ptrs;
+			for (const FFoliageInstance& M : Moved)
+			{
+				Ptrs.Add(&M);
+			}
+			DstInfo->AddInstances(DstType, Ptrs);
+			DstInfo->Refresh(false, true);
+			NumFoliage += Moved.Num();
+			return true;
+		});
+		UE_LOG(LogTemp, Display, TEXT("ImportLevelActors: %d foliage instances"), NumFoliage);
+	}
+	Dest->PersistentLevel->MarkPackageDirty();
+	UE_LOG(LogTemp, Display, TEXT("ImportLevelActors: %d actors from %s"), Count, *Path);
+	return Count;
+}
+
+int32 UIslandEditorLibrary::ApplyHeightGrid(ALandscapeProxy* Landscape, float OriginX, float OriginY, float Cell, int32 NX, int32 NY, const TArray<float>& TargetZ, const TArray<float>& Alpha)
+{
+	if (!Landscape || NX < 2 || NY < 2 || TargetZ.Num() != NX * NY || Alpha.Num() != NX * NY)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ApplyHeightGrid: bad input"));
+		return 0;
+	}
+	ULandscapeInfo* Info = Landscape->GetLandscapeInfo();
+	if (!Info)
+	{
+		return 0;
+	}
+	int32 MinX, MinY, MaxX, MaxY;
+	if (!Info->GetLandscapeExtent(MinX, MinY, MaxX, MaxY))
+	{
+		return 0;
+	}
+	const int32 W = MaxX - MinX + 1;
+	const int32 H = MaxY - MinY + 1;
+	TArray<uint16> Data;
+	Data.SetNumZeroed(W * H);
+	FLandscapeEditDataInterface Edit(Info);
+	Edit.GetHeightDataFast(MinX, MinY, MaxX, MaxY, Data.GetData(), 0);
+
+	const FTransform LT = Landscape->GetActorTransform();
+	const float ZScale = LT.GetScale3D().Z;
+	const float ZBase = LT.GetLocation().Z;
+	int32 Changed = 0;
+	auto Sample = [&](const TArray<float>& Grid, float GX, float GY)
+	{
+		const int32 X0 = FMath::Clamp(FMath::FloorToInt(GX), 0, NX - 2);
+		const int32 Y0 = FMath::Clamp(FMath::FloorToInt(GY), 0, NY - 2);
+		const float FX = FMath::Clamp(GX - X0, 0.f, 1.f);
+		const float FY = FMath::Clamp(GY - Y0, 0.f, 1.f);
+		const float A = FMath::Lerp(Grid[Y0 * NX + X0], Grid[Y0 * NX + X0 + 1], FX);
+		const float B = FMath::Lerp(Grid[(Y0 + 1) * NX + X0], Grid[(Y0 + 1) * NX + X0 + 1], FX);
+		return FMath::Lerp(A, B, FY);
+	};
+	for (int32 y = 0; y < H; ++y)
+	{
+		for (int32 x = 0; x < W; ++x)
+		{
+			const FVector WP = LT.TransformPosition(FVector(MinX + x, MinY + y, 0.f));
+			// grid columns run along world Y, rows along world X
+			const float GX = (WP.Y - OriginY) / Cell;
+			const float GY = (WP.X - OriginX) / Cell;
+			if (GX < 0.f || GY < 0.f || GX > NX - 1 || GY > NY - 1)
+			{
+				continue;
+			}
+			const float Al = FMath::Clamp(Sample(Alpha, GX, GY), 0.f, 1.f);
+			if (Al <= 0.001f)
+			{
+				continue;
+			}
+			uint16& V = Data[y * W + x];
+			const float OldZ = ZBase + LandscapeDataAccess::GetLocalHeight(V) * ZScale;
+			const float NewZ = FMath::Lerp(OldZ, Sample(TargetZ, GX, GY), Al);
+			V = LandscapeDataAccess::GetTexHeight((NewZ - ZBase) / ZScale);
+			++Changed;
+		}
+	}
+	Edit.SetHeightData(MinX, MinY, MaxX, MaxY, Data.GetData(), 0, true);
+	Edit.Flush();
+	Landscape->MarkPackageDirty();
+	UE_LOG(LogTemp, Display, TEXT("ApplyHeightGrid: %d vertices changed"), Changed);
+	return Changed;
+}
+
+int32 UIslandEditorLibrary::AddFoliage(UStaticMesh* Mesh, const TArray<FTransform>& Instances, float CullStart, float CullEnd, bool bCollision)
+{
+	UWorld* Dest = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr;
+	if (!Dest || !Mesh || Instances.Num() == 0)
+	{
+		return 0;
+	}
+	AInstancedFoliageActor* IFA = AInstancedFoliageActor::GetInstancedFoliageActorForLevel(Dest->PersistentLevel, true);
+	UFoliageType* Type = nullptr;
+	FFoliageInfo* Info = nullptr;
+	for (auto& Pair : IFA->GetAllInstancesFoliageType())
+	{
+		UFoliageType_InstancedStaticMesh* ISMType = Cast<UFoliageType_InstancedStaticMesh>(Pair.Key);
+		if (ISMType && ISMType->GetStaticMesh() == Mesh)
+		{
+			Type = Pair.Key;
+			Info = Pair.Value;
+			break;
+		}
+	}
+	if (!Info)
+	{
+		Info = IFA->AddMesh(Mesh, &Type);
+	}
+	if (!Info || !Type)
+	{
+		return 0;
+	}
+	Type->CullDistance.Min = FMath::RoundToInt(CullStart);
+	Type->CullDistance.Max = FMath::RoundToInt(CullEnd);
+	Type->CastShadow = true;
+	Type->bCastDynamicShadow = true;
+	Type->BodyInstance.SetCollisionEnabled(bCollision ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	TArray<FFoliageInstance> New;
+	New.Reserve(Instances.Num());
+	for (const FTransform& T : Instances)
+	{
+		FFoliageInstance I;
+		I.Location = T.GetLocation();
+		I.Rotation = T.Rotator();
+		I.DrawScale3D = FVector3f(T.GetScale3D());
+		New.Add(I);
+	}
+	TArray<const FFoliageInstance*> Ptrs;
+	for (const FFoliageInstance& I : New)
+	{
+		Ptrs.Add(&I);
+	}
+	Info->AddInstances(Type, Ptrs);
+	Info->Refresh(false, true);
+	IFA->MarkPackageDirty();
+	return New.Num();
+}
+
+int32 UIslandEditorLibrary::RemoveFoliage(const TArray<UStaticMesh*>& Meshes, FVector2D BoxMin, FVector2D BoxMax)
+{
+	UWorld* Dest = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr;
+	if (!Dest)
+	{
+		return 0;
+	}
+	AInstancedFoliageActor* IFA = AInstancedFoliageActor::GetInstancedFoliageActorForLevel(Dest->PersistentLevel, false);
+	if (!IFA)
+	{
+		return 0;
+	}
+	int32 Removed = 0;
+	for (auto& Pair : IFA->GetAllInstancesFoliageType())
+	{
+		UFoliageType_InstancedStaticMesh* ISMType = Cast<UFoliageType_InstancedStaticMesh>(Pair.Key);
+		if (Meshes.Num() > 0 && (!ISMType || !Meshes.Contains(ISMType->GetStaticMesh())))
+		{
+			continue;
+		}
+		FFoliageInfo* Info = Pair.Value;
+		TArray<int32> Doomed;
+		for (int32 i = 0; i < Info->Instances.Num(); ++i)
+		{
+			const FVector& L = Info->Instances[i].Location;
+			if (L.X >= BoxMin.X && L.X <= BoxMax.X && L.Y >= BoxMin.Y && L.Y <= BoxMax.Y)
+			{
+				Doomed.Add(i);
+			}
+		}
+		if (Doomed.Num())
+		{
+			Info->RemoveInstances(Doomed, true);
+			Removed += Doomed.Num();
+		}
+	}
+	IFA->MarkPackageDirty();
+	return Removed;
 }

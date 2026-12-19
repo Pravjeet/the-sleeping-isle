@@ -915,7 +915,13 @@ ARegionVolume* UIslandStorySubsystem::FindRegionAt(const FVector& Location) cons
 
 bool UIslandStorySubsystem::IsRegionUnlocked(FName Id) const
 {
-	return Id.IsNone() || UnlockedRegions.Contains(Id);
+	if (Id.IsNone() || UnlockedRegions.Contains(Id))
+	{
+		return true;
+	}
+	// A region with no locked message (the Sicka Dynasty town) is always open, also in saves made before it existed.
+	const FRegionInfo* Info = RegionInfo.Find(Id);
+	return Info && Info->LockedMessage.IsEmpty();
 }
 
 void UIslandStorySubsystem::DiscoverRegion(FName Id)
@@ -1861,6 +1867,25 @@ void UIslandStorySubsystem::TickDevTour(float DeltaTime)
 			Looks.Add(P[M + 10] + FVector(0, 0, 100.f));
 			Names.Add(FString::Printf(TEXT("Road_%s"), *It->GetActorLabel().RightChop(5)));
 			++RoadNo;
+		}
+		// Extra views for checking level changes: Saved/TourViews.txt, one per line "Name EyeX EyeY EyeZ LookX LookY LookZ".
+		// A Z below -90000 means "that far above the ground there".
+		TArray<FString> ViewLines;
+		if (FFileHelper::LoadFileToStringArray(ViewLines, *(FPaths::ProjectSavedDir() / TEXT("TourViews.txt"))))
+		{
+			for (const FString& Line : ViewLines)
+			{
+				TArray<FString> F;
+				Line.ParseIntoArrayWS(F);
+				if (F.Num() < 7)
+				{
+					continue;
+				}
+				auto Z = [&](int32 I) { const float V = FCString::Atof(*F[I + 2]); return V < -90000.f ? GroundZ(FCString::Atof(*F[I]), FCString::Atof(*F[I + 1])) + (-90000.f - V) : V; };
+				Eyes.Add(FVector(FCString::Atof(*F[1]), FCString::Atof(*F[2]), Z(1)));
+				Looks.Add(FVector(FCString::Atof(*F[4]), FCString::Atof(*F[5]), Z(4)));
+				Names.Add(F[0]);
+			}
 		}
 		if (TourRuin >= Eyes.Num())
 		{
