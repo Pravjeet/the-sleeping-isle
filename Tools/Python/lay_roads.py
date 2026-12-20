@@ -19,8 +19,8 @@ import unreal
 
 MAP = "/Game/Maps/Island_Main"
 SEA = -500.0
-CELL = 1000.0
-EXTENT = 92000.0
+CELL = 500.0                      # 5 m grid on the halved island (was 10 m)
+EXTENT = 46000.0                 # island halved 2026-12-20 (was 92000)
 ROAD_WIDTH = 520.0
 STEP = 400.0
 LOG = os.path.join(unreal.Paths.project_saved_dir(), "LayRoads.log")
@@ -36,7 +36,14 @@ def log(msg):
 
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-les.load_level(MAP)
+def _open_map(path):
+    # in the live editor the map is usually open already: reloading it would drop unsaved work
+    w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    if not w or w.get_path_name().split(".")[0] != path:
+        les.load_level(path)
+
+
+_open_map(MAP)
 removed = 0
 for a in eas.get_all_level_actors():
     if a.get_actor_label().startswith("Road_"):
@@ -154,7 +161,7 @@ for i in range(N):
         H[i][j] = ground(*to_world(i, j))
 log("sampled %dx%d heights" % (N, N))
 
-GLADE = (500.0, -500.0, 8200.0)
+GLADE = (250.0, -250.0, 3000.0)          # the cabin clearing (halved island; the Thorn Wall stands 35 m out)
 blocked = [[0.0] * N for _ in range(N)]     # extra cost multiplier per cell (0 = none)
 
 
@@ -206,13 +213,13 @@ def in_glade(i, j):
 
 
 def passable(i, j):
-    return H[i][j] > SEA + 90
+    return H[i][j] > SEA + 15
 
 
 def nearest_passable(x, y):
     ci, cj = to_cell(x, y)
     best = None
-    for r in range(0, 8):
+    for r in range(0, 16):
         for i in range(ci - r, ci + r + 1):
             for j in range(cj - r, cj + r + 1):
                 if 0 <= i < N and 0 <= j < N and passable(i, j) and blocked[i][j] < 30:
@@ -257,7 +264,7 @@ def astar(start, goals, allow_glade=False):
             dist = CELL * (1.4142 if di and dj else 1.0)
             grade = abs(H[ni][nj] - H[ci][cj]) / dist
             c = dist * (1.0 + 30.0 * grade * grade + (60.0 if grade > 0.3 else 0.0) + blocked[ni][nj])
-            if H[ni][nj] < SEA + 200:                 # wet sand: allowed, not liked
+            if H[ni][nj] < SEA + 100:                 # wet sand: allowed, not liked
                 c *= 1.6
             ng = g + c
             if ng < cost.get(nxt, 1e30):
@@ -295,7 +302,7 @@ for k in sorted(targets):
 dests = [(name, targets[key]) for name, key in DEST if key in targets]
 log("destinations: " + ", ".join(n for n, _ in dests))
 
-HUB = (-46500.0, 600.0)                           # the village square by the pier head
+HUB = (-23250.0, 300.0)                           # the village square by the pier head
 network = {nearest_passable(*HUB)}
 legs = []
 pending = list(dests)

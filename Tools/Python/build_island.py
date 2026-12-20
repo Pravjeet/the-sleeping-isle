@@ -253,6 +253,17 @@ def build_terrain_material():
         MEL.connect_material_expressions(alpha, "", l, "Alpha")
         return l
 
+    def clamp01(src, x, y):
+        # 0..1 clamp built from Max/Min: a Saturate node's unnamed input is not always connected from script,
+        # which leaves the whole material failing to compile.
+        mx = expr(unreal.MaterialExpressionMax, x, y)
+        mx.set_editor_property("const_b", 0.0)
+        MEL.connect_material_expressions(src, "", mx, "A")
+        mn = expr(unreal.MaterialExpressionMin, x + 100, y)
+        mn.set_editor_property("const_b", 1.0)
+        MEL.connect_material_expressions(mx, "", mn, "A")
+        return mn
+
     wp = expr(unreal.MaterialExpressionWorldPosition, -2000, 0)
     xy = expr(unreal.MaterialExpressionComponentMask, -1800, 0)
     xy.set_editor_property("r", True)
@@ -286,8 +297,7 @@ def build_terrain_material():
     noise_k = expr(unreal.MaterialExpressionMultiply, -850, 900)
     noise_k.set_editor_property("const_b", 4.0)
     MEL.connect_material_expressions(noise, "", noise_k, "A")
-    noise_a = expr(unreal.MaterialExpressionSaturate, -700, 900)
-    MEL.connect_material_expressions(noise_k, "", noise_a, "")
+    noise_a = clamp01(noise_k, -700, 900)
 
     # sand near the sea: saturate((SEA + 350 - Z) / 180)
     sand_sub = expr(unreal.MaterialExpressionSubtract, -1000, 1100)
@@ -296,8 +306,7 @@ def build_terrain_material():
     sand_div = expr(unreal.MaterialExpressionDivide, -850, 1100)
     sand_div.set_editor_property("const_b", 180.0)
     MEL.connect_material_expressions(sand_sub, "", sand_div, "A")
-    sand_a = expr(unreal.MaterialExpressionSaturate, -700, 1100)
-    MEL.connect_material_expressions(sand_div, "", sand_a, "")
+    sand_a = clamp01(sand_div, -700, 1100)
 
     # rock on slopes: saturate((0.8 - N.z) * 6)
     nrm = expr(unreal.MaterialExpressionVertexNormalWS, -1150, 1300)
@@ -310,12 +319,11 @@ def build_terrain_material():
     slope_k = expr(unreal.MaterialExpressionMultiply, -700, 1300)
     slope_k.set_editor_property("const_b", 6.0)
     MEL.connect_material_expressions(slope_sub, "", slope_k, "A")
-    rock_a = expr(unreal.MaterialExpressionSaturate, -550, 1300)
-    MEL.connect_material_expressions(slope_k, "", rock_a, "")
+    rock_a = clamp01(slope_k, -550, 1300)
 
-    # Starter Content grass is straw-yellow: tint it green so inland reads differently from the beach.
+    # Starter Content grass is straw-yellow: tint it a deep meadow green so it sits under the Megascans grass.
     tint = expr(unreal.MaterialExpressionConstant3Vector, -1150, -800)
-    tint.set_editor_property("constant", unreal.LinearColor(0.28, 0.55, 0.16, 1.0))
+    tint.set_editor_property("constant", unreal.LinearColor(0.15, 0.30, 0.07, 1.0))
     grass_t = expr(unreal.MaterialExpressionMultiply, -1000, -700)
     MEL.connect_material_expressions(grass_d, "RGB", grass_t, "A")
     MEL.connect_material_expressions(tint, "", grass_t, "B")

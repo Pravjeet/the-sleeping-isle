@@ -2,7 +2,7 @@
   "title": "The Sleeping Isle",
   "subtitle": "A Tale of Hollowmere",
   "seaLevel": -500,
-  "worldRadius": 100000,
+  "worldRadius": 50000,
   "initiallyUnlocked": [ "DriftwoodCove", "CastawayBeach", "SickaDynasty" ],
   "credits": [
     "THE SLEEPING ISLE", "", "",
